@@ -1,0 +1,32 @@
+import { useEffect, useMemo, useRef } from "react";
+import { Mic, MicOff, PhoneOff, Radio, ShieldCheck, Signal, Sparkles, UserRound } from "lucide-react";
+import { Button, IconButton } from "../../../components/ui/Button";
+import { Badge } from "../../../components/ui/Badge";
+import { Card } from "../../../components/ui/Card";
+import { Alert } from "../../../components/ui/Feedback";
+import { AudioVisualizer } from "./AudioVisualizer";
+import { useVoiceStore } from "../stores/voiceStore";
+import { useMicrophone } from "../hooks/useMicrophone";
+
+const fmt=(s:number)=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+
+export const VoiceWorkspace=()=>{const {status,duration,connected,micEnabled,messages,setStatus,setConnected,toggleMic,tick,addMessage}=useVoiceStore();const {level,error}=useMicrophone(status==="RECORDING"&&micEnabled);const scrollRef=useRef<HTMLDivElement>(null);
+useEffect(()=>{if(status!=="RECORDING")return;const t=window.setInterval(tick,1000);return()=>window.clearInterval(t)},[status,tick]);
+useEffect(()=>{if(status==="IDLE"){setConnected(false);return}setConnected(true)},[status,setConnected]);
+useEffect(()=>{const el=scrollRef.current;if(!el)return;const nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<80;if(nearBottom)el.scrollTop=el.scrollHeight},[messages]);
+const start=()=>{setStatus("CONNECTING");window.setTimeout(()=>setStatus("RECORDING"),650);};
+const stop=()=>{setStatus("STOPPING");window.setTimeout(()=>setStatus("COMPLETED"),500);};
+const stateLabel={IDLE:"Ready to start",CONNECTING:"Connecting",READY:"Ready",RECORDING:"Recording live",RECONNECTING:"Reconnecting",STOPPING:"Finishing session",COMPLETED:"Session completed",ERROR:"Session error"}[status];
+const sample=useMemo(()=>messages.length?messages:[{id:"seed",speaker:"ai" as const,text:"Your live transcript will appear here as speech is detected. Start a session to begin streaming.",timestamp:"00:00",final:true}], [messages]);
+return <div className="mx-auto max-w-[1500px] space-y-5 p-4 sm:p-6 lg:p-8">
+<div className="flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="text-sm text-[var(--muted)]">Live workspace</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">Voice session</h1><p className="mt-1 text-sm text-[var(--text-2)]">Stream speech and AI responses with low-latency feedback.</p></div><div className="flex items-center gap-2"><Badge tone={connected?"success":"neutral"}>{connected?"Connected":"Offline"}</Badge><Badge tone={status==="RECORDING"?"danger":"info"}>{stateLabel}</Badge></div></div>
+{error&&<Alert tone="danger">{error}</Alert>}
+<div className="grid gap-5 xl:grid-cols-[minmax(320px,.8fr)_minmax(0,1.7fr)]">
+<Card className="overflow-hidden"><div className="border-b border-[var(--border)] p-5"><div className="flex items-center justify-between"><div><div className="text-sm font-semibold">Audio control</div><div className="mt-1 text-xs text-[var(--muted)]">Microphone input · Browser Web Audio</div></div><Signal className={`h-4 w-4 ${level>.08?"text-[var(--success)]":"text-[var(--muted)]"}`}/></div></div><div className="flex min-h-[510px] flex-col justify-between p-6">
+<div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4"><div className="flex items-center justify-between text-xs"><span className="font-medium">Input level</span><span className="text-[var(--muted)]">{Math.round(level*100)}%</span></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--surface-3)]"><div className="h-full rounded-full bg-[var(--primary)] transition-all" style={{width:`${Math.max(2,level*100)}%`}}/></div><AudioVisualizer active={status==="RECORDING"&&micEnabled}/></div>
+<div className="text-center"><div className="text-4xl font-semibold tabular-nums tracking-tight">{fmt(duration)}</div><div className="mt-2 text-xs text-[var(--muted)]">Session duration</div></div>
+<div className="flex flex-col items-center gap-5"><button onClick={status==="RECORDING"?stop:start} disabled={status==="CONNECTING"||status==="STOPPING"} className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition focus:outline-none focus:ring-4 focus:ring-[var(--ring)] ${status==="RECORDING"?"bg-[var(--danger)] hover:opacity-90":"bg-[var(--primary)] hover:bg-[var(--primary-strong)]"}`}>{status==="RECORDING"?<PhoneOff className="h-7 w-7"/>:<Radio className="h-7 w-7"/>}</button><div className="flex items-center gap-2"><IconButton label={micEnabled?"Mute microphone":"Unmute microphone"} onClick={toggleMic} disabled={status!=="RECORDING"} className={micEnabled?"bg-[var(--surface-2)]":"bg-red-500/10 text-[var(--danger)]"}>{micEnabled?<Mic className="h-4 w-4"/>:<MicOff className="h-4 w-4"/>}</IconButton>{status==="COMPLETED"&&<Button variant="secondary" onClick={()=>useVoiceStore.getState().reset()}>New session</Button>}</div></div>
+<div className="flex items-center justify-center gap-2 text-[11px] text-[var(--muted)]"><ShieldCheck className="h-3.5 w-3.5"/>Secure session transport</div>
+</div></Card>
+<Card className="min-h-[620px] overflow-hidden"><div className="flex items-center justify-between border-b border-[var(--border)] p-5"><div><div className="text-sm font-semibold">Live transcript</div><div className="mt-1 flex items-center gap-2 text-xs text-[var(--muted)]"><span className={`h-1.5 w-1.5 rounded-full ${status==="RECORDING"?"animate-pulse-soft bg-[var(--danger)]":"bg-[var(--muted)]"}`}/>{status==="RECORDING"?"Listening for speech":"Waiting for session"}</div></div><div className="flex items-center gap-2 text-xs text-[var(--muted)]"><Sparkles className="h-4 w-4 text-[var(--primary)]"/> AI streaming</div></div><div ref={scrollRef} className="max-h-[620px] space-y-5 overflow-auto p-5">{sample.map(m=><div key={m.id} className={`flex gap-3 ${m.speaker==="ai"?"":"flex-row-reverse"}`}><div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${m.speaker==="ai"?"bg-[var(--primary)] text-white":"bg-[var(--surface-2)]"}`}>{m.speaker==="ai"?<Sparkles className="h-4 w-4"/>:<UserRound className="h-4 w-4"/>}</div><div className={`max-w-[78%] ${m.speaker==="ai"?"":"text-right"}`}><div className="mb-1 text-[11px] font-semibold text-[var(--muted)]">{m.speaker==="ai"?"AI Response":"You"} · {m.timestamp}</div><div className={`rounded-xl border border-[var(--border)] p-3 text-sm leading-6 ${m.speaker==="ai"?"bg-[var(--surface-2)]":"bg-transparent"}`}>{m.text}</div></div></div>)}</div></Card>
+</div></div>};

@@ -1,0 +1,20 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryProvider } from "./providers/QueryProvider";
+import { DashboardLayout } from "../layouts/DashboardLayout";
+import { ProtectedRoute } from "../routes/ProtectedRoute";
+import { RoleRoute } from "../routes/RoleRoute";
+import { LoginPage } from "../features/auth/pages/LoginPage";
+import { RegisterPage } from "../features/auth/pages/RegisterPage";
+import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
+import { VoicePage } from "../features/voice/pages/VoicePage";
+import { ConversationsPage } from "../features/conversations/pages/ConversationsPage";
+import { ConversationDetailPage } from "../features/conversations/pages/ConversationDetailPage";
+import { AnalyticsPage } from "../features/analytics/pages/AnalyticsPage";
+import { DocumentsPage } from "../features/documents/pages/DocumentsPage";
+import { SettingsPage } from "../features/settings/pages/SettingsPage";
+import { AdminPage } from "../features/users/pages/AdminPage";
+import { UsersPage } from "../features/users/pages/UsersPage";
+import { OrganizationsPage } from "../features/users/pages/OrganizationsPage";
+import { ToastViewport } from "../components/ui/Toast";
+
+export const App=()=> <QueryProvider><BrowserRouter><Routes><Route path="/login" element={<LoginPage/>}/><Route path="/register" element={<RegisterPage/>}/><Route element={<ProtectedRoute/>}><Route element={<DashboardLayout/>}><Route path="/" element={<Navigate to="/dashboard" replace/>}/><Route path="/dashboard" element={<DashboardPage/>}/><Route path="/voice" element={<VoicePage/>}/><Route path="/conversations" element={<ConversationsPage/>}/><Route path="/conversations/:id" element={<ConversationDetailPage/>}/><Route path="/analytics" element={<AnalyticsPage/>}/><Route path="/documents" element={<DocumentsPage/>}/><Route path="/settings" element={<SettingsPage/>}/><Route element={<RoleRoute roles={["ADMIN","MANAGER"]}/>}><Route path="/admin" element={<AdminPage/>}/><Route path="/admin/users" element={<UsersPage/>}/><Route path="/admin/organizations" element={<OrganizationsPage/>}/></Route></Route></Route><Route path="*" element={<Navigate to="/dashboard" replace/>}/></Routes></BrowserRouter><ToastViewport/></QueryProvider>;
